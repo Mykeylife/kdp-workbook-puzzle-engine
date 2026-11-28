@@ -280,7 +280,6 @@
     "image_path": "assets/ball_steps.png"
   },
   {
-  {
     "unit": "5. Everyday Objects / Les Objets",
     "en": "Crown",
     "fr": "La Couronne",
@@ -299,5 +298,7 @@
     "prompt_en": "Color the robot silver, blue, and red!",
     "prompt_fr": "Colorie le robot en argent, bleu et rouge !",
     "image_path": "assets/robot_steps.png"
-  }
+  ]
+ }
 ]
+}
