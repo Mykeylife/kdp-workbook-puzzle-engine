@@ -39,7 +39,7 @@ from coding_puzzles import (
     draw_binary_pixel_page,
     draw_coding_answer_key,
 )
-
+from drawing_tab import render_drawing_book_tab
 
 def build_kdp_wrap_cover_pdf(front_img_bytes, back_img_bytes, page_count=64):
     """Builds a print-ready KDP wrap-around cover PDF (8.5x11 trim, white paper)."""
@@ -98,6 +98,12 @@ st.set_page_config(
 
 st.title("📚 KDP Workbook Puzzle Engine")
 st.caption("Generate print-ready 8.5\" x 11\" educational workbooks with tracing, puzzles, mazes, answer keys, and wrap-around covers.")
+tab1, tab2, tab3, tab_drawing = st.tabs([
+    "...",
+    "...",
+    "...",
+    "🎨 Drawing Book",
+])
 
 # Initialize session state for custom units
 if "custom_units" not in st.session_state:
@@ -324,6 +330,9 @@ with tab_preview:
         st.code(maze_text, language="text")
         st.info(f"**Solution Path ({len(arrows)} steps):** {' → '.join(arrows)}")
 
+with tab_drawing:
+    render_drawing_book_tab()
+    
 with tab_data:
     st.subheader("Loaded Curriculum Datasets")
     dataset_choice = st.selectbox("Select Dataset", ["data/units_en_fr.json", "data/units_coding_kids.json"])
