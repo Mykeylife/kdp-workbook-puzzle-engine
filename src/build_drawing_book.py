@@ -277,12 +277,10 @@ def build_pdf(
     json_file="data/drawing_vocab.json",
     output_pdf=BASE_DIR / "output" / "Learn_to_Draw_English_French_Ages_4_8.pdf"
 ):
-    json_path = Path(json_file)
     out_path = Path(output_pdf)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with open(json_path, "r", encoding="utf-8") as f:
-        vocab_list = json.load(f)
+    vocab_list = load_drawing_vocab(str(json_file))
 
     c = NumberedCanvas(str(out_path), pagesize=letter)
     draw_front_matter(c)
@@ -291,6 +289,9 @@ def build_pdf(
     for item in vocab_list:
         draw_word_spread(c, item, current_page)
         current_page += 2
+
+    draw_review_matching_page(c, current_page)
+    current_page += 1
 
     draw_certificate(c, current_page)
     c.save()
