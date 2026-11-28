@@ -188,6 +188,62 @@ def draw_word_spread(c, item, left_page_num):
     c.showPage()
 
 
+def draw_review_matching_page(c, page_num):
+    left, right = get_margins(page_num)
+    usable_w = PAGE_WIDTH - left - right
+    center_x = left + usable_w / 2
+
+    c.setFont("Helvetica-Bold", 22)
+    c.drawCentredString(center_x, PAGE_HEIGHT - 1.1 * inch, "BILINGUAL WORD MATCH!")
+    c.setFont("Helvetica-Bold", 16)
+    c.drawCentredString(center_x, PAGE_HEIGHT - 1.45 * inch, "Relie les mots anglais et français !")
+
+    c.setFont("Helvetica", 12)
+    c.drawCentredString(center_x, PAGE_HEIGHT - 1.85 * inch, "Draw a line to connect each English word on the left to its French match on the right.")
+
+    pairs_left = [
+        "1.  Cat",
+        "2.  Apple",
+        "3.  Car",
+        "4.  Sun",
+        "5.  House",
+        "6.  Lion",
+        "7.  Airplane",
+        "8.  Rainbow",
+        "9.  Book",
+        "10. Crown"
+    ]
+    pairs_right = [
+        "La Maison",
+        "Le Lion",
+        "Le Chat",
+        "La Couronne",
+        "La Pomme",
+        "L'Arc-en-ciel",
+        "La Voiture",
+        "Le Livre",
+        "Le Soleil",
+        "L'Avion"
+    ]
+
+    y = PAGE_HEIGHT - 2.6 * inch
+    left_col_x = left + 0.5 * inch
+    right_col_x = PAGE_WIDTH - right - 2.4 * inch
+
+    c.setFont("Helvetica-Bold", 15)
+    for en_word, fr_word in zip(pairs_left, pairs_right):
+        c.drawString(left_col_x, y, en_word)
+        c.circle(left_col_x + 1.85 * inch, y + 0.07 * inch, 5, stroke=1, fill=0)
+
+        c.circle(right_col_x - 0.25 * inch, y + 0.07 * inch, 5, stroke=1, fill=0)
+        c.drawString(right_col_x, y, fr_word)
+        y -= 0.68 * inch
+
+    c.setFont("Helvetica-Bold", 12)
+    c.drawCentredString(center_x, 1.15 * inch, "Bonus: Draw your favorite word from the list above on the back of a scrap sheet!")
+    c.showPage()
+
+
 def draw_certificate(c, page_num):
     left, right = get_margins(page_num)
     usable_w = PAGE_WIDTH - left - right
