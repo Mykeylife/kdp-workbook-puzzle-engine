@@ -1,12 +1,17 @@
-import json
+import sys
 from pathlib import Path
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
 
-PAGE_WIDTH, PAGE_HEIGHT = letter  # 8.5 x 11 inches
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from src.data_loader import load_drawing_vocab  # noqa: E402
+
+PAGE_WIDTH, PAGE_HEIGHT = letter  # 8.5 x 11 inches
 
 
 class NumberedCanvas(canvas.Canvas):
@@ -136,12 +141,9 @@ def draw_word_spread(c, item, left_page_num):
     c.setLineWidth(1.5)
     c.roundRect(left, box_y, usable_w, box_h, 12)
 
-    rel_img = item.get("image_path", "")
-    img_path = BASE_DIR / rel_img if rel_img else None
-
-    if img_path and img_path.exists():
+    if item.get("image_exists") and item.get("resolved_image_path"):
         c.drawImage(
-            str(img_path),
+            item["resolved_image_path"],
             left + 0.15 * inch,
             box_y + 0.15 * inch,
             width=usable_w - 0.3 * inch,
@@ -156,7 +158,7 @@ def draw_word_spread(c, item, left_page_num):
         c.drawCentredString(center_x, box_y + box_h / 2, item["shapes"])
         c.setFont("Helvetica-Oblique", 10)
         c.setFillColor(colors.grey)
-        c.drawCentredString(center_x, box_y + 0.35 * inch, f"[Place 4-step line art image at: {rel_img}]")
+        c.drawCentredString(center_x, box_y + 0.35 * inch, f"[Place 4-step line art image at: {item.get('image_path', '')}]")
         c.setFillColor(colors.black)
 
     c.setFont("Helvetica-Bold", 12)
@@ -272,7 +274,7 @@ def draw_certificate(c, page_num):
 
 
 def build_pdf(
-    json_file=BASE_DIR / "data" / "drawing_vocab.json",
+    json_file="data/drawing_vocab.json",
     output_pdf=BASE_DIR / "output" / "Learn_to_Draw_English_French_Ages_4_8.pdf"
 ):
     json_path = Path(json_file)
