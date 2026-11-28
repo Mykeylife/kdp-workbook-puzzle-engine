@@ -298,7 +298,5 @@
     "prompt_en": "Color the robot silver, blue, and red!",
     "prompt_fr": "Colorie le robot en argent, bleu et rouge !",
     "image_path": "assets/robot_steps.png"
-  ]
- }
+  }
 ]
-}
