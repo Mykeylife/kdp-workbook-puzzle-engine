@@ -1,22 +1,25 @@
 import random
 import re
 import string
+import unicodedata
+
+
+def _normalize_letters(text):
+    """Converts accented French letters (É -> E, À -> A, Ç -> C) and strips spaces/symbols."""
+    decomposed = unicodedata.normalize("NFD", text)
+    ascii_only = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^A-Za-z]", "", ascii_only).upper()
 
 
 def _unpack_word(word_tuple):
     """Supports both (eng, fr) and (eng, fr, clean) tuples."""
     if len(word_tuple) >= 3:
-        eng, fr, clean = word_tuple
+        eng, fr, _ = word_tuple
     else:
         eng, fr = word_tuple
-        clean = re.sub(r"[^A-Za-z]", "", fr).upper()
+    clean = _normalize_letters(fr)
     return eng, fr, clean
-
-
-def _clean_len(word_tuple):
-    _, _, clean = _unpack_word(word_tuple)
-    return len(clean)
-
+    
 
 def generate_word_search(words, size=10):
     """
