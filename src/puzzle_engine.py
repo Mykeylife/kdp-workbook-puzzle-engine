@@ -19,7 +19,12 @@ def _unpack_word(word_tuple):
         eng, fr = word_tuple
     clean = _normalize_letters(fr)
     return eng, fr, clean
-    
+
+
+def _clean_len(word_tuple):
+    _, _, clean = _unpack_word(word_tuple)
+    return len(clean)
+
 
 def generate_word_search(words, size=10):
     """
