@@ -14,7 +14,12 @@ MARGIN = 46.8  # 0.65 inches in points
 
 
 def draw_page_header(c, title, subtitle):
-    c.setFont("Helvetica-Bold", 18)
+    max_width = PAGE_WIDTH - 2 * MARGIN
+    font_size = 18
+    while font_size > 10 and c.stringWidth(title, "Helvetica-Bold", font_size) > max_width:
+        font_size -= 0.5
+
+    c.setFont("Helvetica-Bold", font_size)
     c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN - 10, title)
     c.setFont("Helvetica", 11)
     c.setFillColor(colors.darkgray)
