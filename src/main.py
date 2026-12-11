@@ -6,9 +6,8 @@ from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.utils import simpleSplit
 
-# Ensure src/ is in the Python path so modules import cleanly from root
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SRC_DIR = os.path.join(BASE_DIR, "src")
+SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(SRC_DIR)
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
@@ -31,32 +30,8 @@ from coding_puzzles import (
     draw_binary_pixel_page,
     draw_coding_answer_key,
 )
-
-
-class NumberedCanvas(canvas.Canvas):
-    """Automatically adds 'Page X' footers to every page except the Title Page (page 1)."""
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._saved_page_states = []
-
-    def showPage(self):
-        self._saved_page_states.append(dict(self.__dict__))
-        self._startPage()
-
-    def save(self):
-        for page_index, state in enumerate(self._saved_page_states):
-            self.__dict__.update(state)
-            # Skip page number on Page 1 (Title Page)
-            if page_index > 0:
-                self.draw_page_number(page_index)
-            super().showPage()
-        super().save()
-
-    def draw_page_number(self, display_num):
-        self.setFont("Helvetica", 9.5)
-        self.setFillColor(colors.darkgray)
-        self.drawCentredString(PAGE_WIDTH / 2, MARGIN - 22, f"— {display_num} —")
-        self.setFillColor(colors.black)
+from comic_engine import COMIC_EPISODES
+from pdf_renderer import render_comic_page, draw_comic_title_page
 
 
 def draw_title_page(c, book_title, book_subtitle):
@@ -66,7 +41,6 @@ def draw_title_page(c, book_title, book_subtitle):
 
     max_text_width = PAGE_WIDTH - 2 * MARGIN - 40
 
-    # Wrap long book title safely inside margins
     c.setFont("Helvetica-Bold", 26)
     title_lines = simpleSplit(book_title, "Helvetica-Bold", 26, max_text_width)
     y = PAGE_HEIGHT - 200
@@ -74,7 +48,6 @@ def draw_title_page(c, book_title, book_subtitle):
         c.drawCentredString(PAGE_WIDTH / 2, y, line)
         y -= 34
 
-    # Wrap long subtitle safely inside margins
     y -= 12
     c.setFont("Helvetica", 13)
     c.setFillColor(colors.darkgray)
@@ -117,7 +90,30 @@ def build_workbook(mode="full", output_path="output/complete_kdp_workbook.pdf"):
     c = canvas.Canvas(full_output_path, pagesize=letter)
     unit_solutions = []
 
-    if mode == "bilingual":
+    if mode == "comics":
+        draw_comic_title_page(
+            c,
+            "MES PREMIÈRES BD RIGOLOTES !",
+            "Funny French–English Comic Book & Puzzles for Kids (Ages 4–9)"
+        )
+        puzzle_units = load_units_for_puzzles("data/units_en_fr.json")
+
+        for unit_title, episode in COMIC_EPISODES.items():
+            render_comic_page(c, episode)
+
+            if unit_title in puzzle_units:
+                words = puzzle_units[unit_title]
+                ws_grid, ws_ans, ws_words = generate_word_search(words, size=10)
+                cw_grid, cw_placed = generate_crossword(words, size=12)
+                draw_word_search_page(c, unit_title, ws_grid, ws_words)
+                draw_crossword_page(c, unit_title, cw_grid, cw_placed)
+                unit_solutions.append((unit_title, ws_ans, cw_grid))
+
+        if unit_solutions:
+            draw_answer_key_pages(c, unit_solutions)
+        draw_certificate_page(c, "Super Bilingual Comic Reader & Puzzle Master")
+
+    elif mode == "bilingual":
         draw_title_page(
             c,
             "ENGLISH–FRENCH WORKBOOK",
@@ -154,13 +150,9 @@ def build_workbook(mode="full", output_path="output/complete_kdp_workbook.pdf"):
             "MEGA KIDS ACTIVITY WORKBOOK",
             "Bilingual French–English, Unplugged Coding & Brain Puzzles"
         )
-        # 1. English-French Section (30 activity pages)
         append_vocab_section(c, "data/units_en_fr.json", unit_solutions)
-
-        # 2. Coding Vocabulary Section (15 activity pages)
         append_vocab_section(c, "data/units_coding_kids.json", unit_solutions)
 
-        # 3. Robot Grid Mazes (8 pages) & Binary Pixel Art (4 pages)
         maze_solutions = []
         for level in range(1, 9):
             grid, _, arrows = generate_robot_maze(grid_size=6, num_obstacles=min(4 + level, 10))
@@ -170,7 +162,6 @@ def build_workbook(mode="full", output_path="output/complete_kdp_workbook.pdf"):
         for title, matrix in BINARY_PICTURES.items():
             draw_binary_pixel_page(c, title, matrix)
 
-        # 4. Complete Answer Keys & Cut-Out Certificate
         draw_answer_key_pages(c, unit_solutions)
         draw_coding_answer_key(c, maze_solutions, BINARY_PICTURES)
         draw_certificate_page(c, "Mega Kids Bilingual & Coding Workbook")
@@ -183,14 +174,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="KDP Workbook Puzzle Engine CLI")
     parser.add_argument(
         "--mode",
-        choices=["full", "bilingual", "coding"],
+        choices=["full", "bilingual", "coding", "comics"],
         default="full",
-        help="Choose workbook type: 'full' (60+ pages), 'bilingual', or 'coding'"
+        help="Choose workbook type: 'full', 'bilingual', 'coding', or 'comics'"
     )
     parser.add_argument(
         "--out",
         default=None,
-        help="Custom output PDF path (e.g., output/my_book.pdf)"
+        help="Custom output PDF path"
     )
     args = parser.parse_args()
 
@@ -198,6 +189,7 @@ if __name__ == "__main__":
         "full": "output/mega_65page_kdp_workbook.pdf",
         "bilingual": "output/bilingual_en_fr_kdp.pdf",
         "coding": "output/screen_free_coding_kdp.pdf",
+        "comics": "output/funny_bilingual_comics_kdp.pdf",
     }
     target_out = args.out if args.out else default_outputs[args.mode]
     build_workbook(mode=args.mode, output_path=target_out)
