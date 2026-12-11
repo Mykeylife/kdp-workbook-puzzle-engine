@@ -5,10 +5,10 @@ from reportlab.lib import colors
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
-from src.comic_engine import ComicEpisode, KID_PALETTE
+from comic_engine import ComicEpisode, KID_PALETTE
 
-PAGE_WIDTH, PAGE_HEIGHT = letter  # 8.5 x 11 inches (612 x 792 pt)
-MARGIN = 0.65 * inch              # Safe KDP no-bleed margin
+PAGE_WIDTH, PAGE_HEIGHT = letter  # 8.5 x 11 inches
+MARGIN = 0.65 * inch              # Safe KDP margin
 
 
 def hex_color(hex_str: str) -> colors.Color:
@@ -16,7 +16,7 @@ def hex_color(hex_str: str) -> colors.Color:
 
 
 def draw_wrapped_text(c: canvas.Canvas, text: str, x: float, y: float, max_width: float, font_name: str, font_size: int, leading: float):
-    """Wraps text cleanly inside speech bubbles and returns final y."""
+    """Wraps text cleanly inside speech bubbles."""
     c.setFont(font_name, font_size)
     words = text.split()
     lines = []
@@ -38,26 +38,14 @@ def draw_wrapped_text(c: canvas.Canvas, text: str, x: float, y: float, max_width
     return y
 
 
-def draw_speech_bubble(
-    c: canvas.Canvas,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    text: str,
-    tag: str,
-    bg_hex: str,
-    border_hex: str,
-    text_hex: str = "#111827",
-):
-    """Draws a kid-friendly rounded speech bubble with a FR/EN badge."""
+def draw_speech_bubble(c: canvas.Canvas, x: float, y: float, w: float, h: float, text: str, tag: str, bg_hex: str, border_hex: str):
+    """Draws a rounded speech bubble with an FR or EN badge."""
     c.saveState()
     c.setFillColor(hex_color(bg_hex))
     c.setStrokeColor(hex_color(border_hex))
     c.setLineWidth(1.8)
     c.roundRect(x, y, w, h, radius=10, stroke=1, fill=1)
 
-    # Language pill badge (FR / EN)
     badge_w, badge_h = 24, 13
     c.setFillColor(hex_color(border_hex))
     c.roundRect(x + 6, y + h - badge_h - 4, badge_w, badge_h, radius=4, stroke=0, fill=1)
@@ -65,8 +53,7 @@ def draw_speech_bubble(
     c.setFont("Helvetica-Bold", 7.5)
     c.drawCentredString(x + 6 + badge_w / 2, y + h - badge_h - 0.5, tag)
 
-    # Dialogue text
-    c.setFillColor(hex_color(text_hex))
+    c.setFillColor(hex_color("#111827"))
     draw_wrapped_text(
         c,
         text,
@@ -80,25 +67,66 @@ def draw_speech_bubble(
     c.restoreState()
 
 
+def draw_comic_title_page(c: canvas.Canvas, book_title: str, book_subtitle: str):
+    """Draws a colorful, kid-friendly Title Page for the comic book."""
+    c.saveState()
+    c.setFillColor(hex_color(KID_PALETTE["page_bg"]))
+    c.setStrokeColor(hex_color(KID_PALETTE["panel_border"]))
+    c.setLineWidth(4)
+    c.roundRect(MARGIN, MARGIN, PAGE_WIDTH - 2 * MARGIN, PAGE_HEIGHT - 2 * MARGIN, radius=16, stroke=1, fill=1)
+
+    banner_w = PAGE_WIDTH - 2 * MARGIN - 40
+    banner_x = MARGIN + 20
+    c.setFillColor(hex_color(KID_PALETTE["title_banner"]))
+    c.roundRect(banner_x, PAGE_HEIGHT - 270, banner_w, 130, radius=16, stroke=0, fill=1)
+
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 24)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 190, book_title)
+    c.setFillColor(hex_color("#FFF3B0"))
+    c.setFont("Helvetica-Bold", 13)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 225, book_subtitle)
+
+    # Blue box = French
+    c.setFillColor(hex_color(KID_PALETTE["fr_bubble_bg"]))
+    c.setStrokeColor(hex_color(KID_PALETTE["fr_bubble_border"]))
+    c.setLineWidth(2)
+    c.roundRect(banner_x + 20, PAGE_HEIGHT - 360, banner_w - 40, 42, radius=10, stroke=1, fill=1)
+    c.setFillColor(hex_color("#0A2540"))
+    c.setFont("Helvetica-Bold", 12)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 344, "Bulles Bleues = Français (Lis la blague !)")
+
+    # Yellow box = English
+    c.setFillColor(hex_color(KID_PALETTE["en_bubble_bg"]))
+    c.setStrokeColor(hex_color(KID_PALETTE["en_bubble_border"]))
+    c.roundRect(banner_x + 20, PAGE_HEIGHT - 415, banner_w - 40, 42, radius=10, stroke=1, fill=1)
+    c.setFillColor(hex_color("#1E1B4B"))
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 399, "Yellow Bubbles = English (Learn the punchline!)")
+
+    # Green box = Belongs to
+    c.setFillColor(hex_color(KID_PALETTE["vocab_badge_bg"]))
+    c.setStrokeColor(hex_color("#52B788"))
+    c.roundRect(banner_x + 40, MARGIN + 70, banner_w - 80, 90, radius=12, stroke=1, fill=1)
+    c.setFillColor(hex_color(KID_PALETTE["vocab_badge_text"]))
+    c.setFont("Helvetica-Bold", 12)
+    c.drawCentredString(PAGE_WIDTH / 2, MARGIN + 130, "Ce livre rigolo appartient à / This Book Belongs To:")
+    c.line(banner_x + 70, MARGIN + 92, PAGE_WIDTH - banner_x - 70, MARGIN + 92)
+
+    c.restoreState()
+    c.showPage()
+
+
 def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path = Path("assets/comics")):
-    """Renders one full-color 4-panel bilingual comic page."""
+    """Draws one full-color 4-panel bilingual comic page."""
     c.saveState()
 
-    # 1. Warm Sunny Cream Page Background inside safe margin
+    # Warm cream page with orange border
     c.setFillColor(hex_color(KID_PALETTE["page_bg"]))
     c.setStrokeColor(hex_color(KID_PALETTE["panel_border"]))
     c.setLineWidth(3)
-    c.roundRect(
-        MARGIN,
-        MARGIN,
-        PAGE_WIDTH - 2 * MARGIN,
-        PAGE_HEIGHT - 2 * MARGIN,
-        radius=14,
-        stroke=1,
-        fill=1,
-    )
+    c.roundRect(MARGIN, MARGIN, PAGE_WIDTH - 2 * MARGIN, PAGE_HEIGHT - 2 * MARGIN, radius=14, stroke=1, fill=1)
 
-    # 2. Berry Purple Header Banner
+    # Purple title banner
     banner_h = 0.72 * inch
     banner_y = PAGE_HEIGHT - MARGIN - banner_h - 8
     banner_x = MARGIN + 10
@@ -107,14 +135,14 @@ def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path 
     c.setFillColor(hex_color(KID_PALETTE["title_banner"]))
     c.roundRect(banner_x, banner_y, banner_w, banner_h, radius=10, stroke=0, fill=1)
 
-    c.setFillColor(hex_color(KID_PALETTE["title_text"]))
+    c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 14)
     c.drawCentredString(PAGE_WIDTH / 2, banner_y + banner_h - 22, f"FR: {episode.title_fr}")
     c.setFillColor(hex_color("#FFF3B0"))
     c.setFont("Helvetica-Bold", 12)
     c.drawCentredString(PAGE_WIDTH / 2, banner_y + 11, f"EN: {episode.title_en}")
 
-    # 3. Bottom Vocabulary Footer Bar (Mint Green)
+    # Green vocabulary bar at the bottom
     vocab_h = 0.75 * inch
     vocab_y = MARGIN + 10
     c.setFillColor(hex_color(KID_PALETTE["vocab_badge_bg"]))
@@ -130,7 +158,7 @@ def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path 
     c.setFont("Helvetica-Bold", 10)
     c.drawString(banner_x + 12, vocab_y + 16, vocab_line)
 
-    # 4. 2x2 Comic Panel Grid
+    # 4 Comic Panels (2x2 grid)
     grid_top = banner_y - 12
     grid_bottom = vocab_y + vocab_h + 12
     grid_h = grid_top - grid_bottom
@@ -141,60 +169,45 @@ def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path 
     unit_slug = episode.unit_key.split(":")[0].lower().replace(" ", "_")
 
     for idx, panel in enumerate(episode.panels[:4]):
-        row = idx // 2  # 0 = top, 1 = bottom
-        col = idx % 2   # 0 = left, 1 = right
+        row = idx // 2
+        col = idx % 2
 
         px = banner_x + col * (panel_w + gap)
         py = grid_top - (row + 1) * panel_h - row * gap
 
-        # Panel Outer Card
         c.setFillColor(colors.white)
         c.setStrokeColor(hex_color(KID_PALETTE["panel_border"]))
         c.setLineWidth(2.5)
         c.roundRect(px, py, panel_w, panel_h, radius=10, stroke=1, fill=1)
 
-        # Panel Number Badge (Top-Left)
+        # Panel number circle
         c.setFillColor(hex_color(KID_PALETTE["panel_border"]))
         c.circle(px + 14, py + panel_h - 14, 10, stroke=0, fill=1)
         c.setFillColor(colors.white)
         c.setFont("Helvetica-Bold", 9)
         c.drawCentredString(px + 14, py + panel_h - 17, str(panel.panel_num))
 
-        # Candy Red SFX Burst (Top-Right)
+        # Red sound effect
         c.setFillColor(hex_color(KID_PALETTE["sfx_color"]))
         c.setFont("Helvetica-BoldOblique", 10)
         c.drawRightString(px + panel_w - 10, py + panel_h - 17, panel.sfx)
 
-        # Speech Bubbles (FR on top, EN right underneath)
+        # French & English speech bubbles
         bubble_w = panel_w - 16
         bubble_h = 34
         fr_y = py + panel_h - 28 - bubble_h
         en_y = fr_y - bubble_h - 5
 
         draw_speech_bubble(
-            c,
-            px + 8,
-            fr_y,
-            bubble_w,
-            bubble_h,
-            panel.dialogue_fr,
-            tag="FR",
-            bg_hex=KID_PALETTE["fr_bubble_bg"],
-            border_hex=KID_PALETTE["fr_bubble_border"],
+            c, px + 8, fr_y, bubble_w, bubble_h, panel.dialogue_fr,
+            tag="FR", bg_hex=KID_PALETTE["fr_bubble_bg"], border_hex=KID_PALETTE["fr_bubble_border"]
         )
         draw_speech_bubble(
-            c,
-            px + 8,
-            en_y,
-            bubble_w,
-            bubble_h,
-            panel.dialogue_en,
-            tag="EN",
-            bg_hex=KID_PALETTE["en_bubble_bg"],
-            border_hex=KID_PALETTE["en_bubble_border"],
+            c, px + 8, en_y, bubble_w, bubble_h, panel.dialogue_en,
+            tag="EN", bg_hex=KID_PALETTE["en_bubble_bg"], border_hex=KID_PALETTE["en_bubble_border"]
         )
 
-        # Illustration Box (Bottom half of panel)
+        # Illustration area
         art_x = px + 8
         art_y = py + 8
         art_w = panel_w - 16
@@ -204,7 +217,6 @@ def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path 
         if img_path.exists():
             c.drawImage(str(img_path), art_x, art_y, width=art_w, height=art_h, preserveAspectRatio=True, anchor="c")
         else:
-            # Cheerful placeholder box showing the scene prompt until PNG is added
             c.setFillColor(hex_color("#F0F8FF"))
             c.setStrokeColor(hex_color("#90E0EF"))
             c.setLineWidth(1)
@@ -214,14 +226,8 @@ def render_comic_page(c: canvas.Canvas, episode: ComicEpisode, assets_dir: Path 
             c.drawString(art_x + 8, art_y + art_h - 14, f"[{panel.character}]")
             c.setFillColor(hex_color("#334155"))
             draw_wrapped_text(
-                c,
-                panel.scene_visual,
-                art_x + 8,
-                art_y + art_h - 26,
-                max_width=art_w - 16,
-                font_name="Helvetica-Oblique",
-                font_size=7.5,
-                leading=9.5,
+                c, panel.scene_visual, art_x + 8, art_y + art_h - 26,
+                max_width=art_w - 16, font_name="Helvetica-Oblique", font_size=7.5, leading=9.5
             )
 
     c.restoreState()
