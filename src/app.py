@@ -40,6 +40,7 @@ from coding_puzzles import (
     draw_coding_answer_key,
 )
 from drawing_tab import render_drawing_book_tab
+from comic_tab import render_comic_book_tab
 
 def build_kdp_wrap_cover_pdf(front_img_bytes, back_img_bytes, page_count=64):
     """Builds a print-ready KDP wrap-around cover PDF (8.5x11 trim, white paper)."""
@@ -332,7 +333,10 @@ with tab_preview:
 
 with tab_drawing:
     render_drawing_book_tab()
-    
+
+with tab_comics:
+    render_comic_book_tab()
+
 with tab_data:
     st.subheader("Loaded Curriculum Datasets")
     dataset_choice = st.selectbox("Select Dataset", ["data/units_en_fr.json", "data/units_coding_kids.json"])
