@@ -55,9 +55,56 @@ def build_comic_book_bytes(
 
 
 def render_comic_book_tab():
-    """Renders the Funny Bilingual Comics tab inside Streamlit."""
+    """Renders the Funny Bilingual Comics tab with direct PNG uploader inside Streamlit."""
     st.subheader("🎭 Funny French–English Comic Book Builder")
     st.caption("Full-color 8.5\" x 11\" KDP comic pages with kid-favorite colors, speech bubbles & matching puzzles.")
+
+    assets_path = Path(__file__).resolve().parent.parent / "assets" / "comics"
+    assets_path.mkdir(parents=True, exist_ok=True)
+
+    # Build catalog of all panel slots across all episodes
+    panel_slots = {}
+    ready_count = 0
+    for unit_key, ep in COMIC_EPISODES.items():
+        unit_slug = ep.unit_key.split(":")[0].lower().replace(" ", "_")
+        for p in ep.panels:
+            filename = f"{unit_slug}_panel_{p.panel_num}.png"
+            file_path = assets_path / filename
+            is_ready = file_path.exists()
+            if is_ready:
+                ready_count += 1
+            status_icon = "✅" if is_ready else "⏳"
+            label = f"{status_icon} {ep.unit_key.split(':')[0]} • Panel {p.panel_num} ({ep.title_en}) -> assets/comics/{filename}"
+            panel_slots[label] = file_path
+
+    # Top Metrics Row (matching Drawing Book Builder)
+    total_panels = len(panel_slots)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Total Episodes", f"{len(COMIC_EPISODES)} Comics")
+    m2.metric("Panel Art Ready", f"{ready_count} / {total_panels} PNGs")
+    m3.metric("Trim Size", "8.5\" x 11\" Color")
+
+    # Direct Panel PNG Uploader Expander (no GitHub upload needed!)
+    with st.expander("📤 Upload Comic Panel PNG to assets/comics/", expanded=(ready_count < total_panels)):
+        selected_slot_label = st.selectbox(
+            "Choose comic panel slot:",
+            options=list(panel_slots.keys()),
+            key="comic_panel_slot_select",
+        )
+        target_file_path = panel_slots[selected_slot_label]
+
+        uploaded_png = st.file_uploader(
+            f"Upload colorful cartoon PNG for {target_file_path.name}",
+            type=["png", "jpg", "jpeg"],
+            key="comic_panel_png_uploader",
+        )
+        if uploaded_png is not None:
+            if st.button("💾 Save Panel Artwork", type="primary", key="save_comic_panel_btn"):
+                target_file_path.write_bytes(uploaded_png.getvalue())
+                st.success(f"Saved {target_file_path.name}!")
+                st.rerun()
+
+    st.divider()
 
     col1, col2 = st.columns(2)
     with col1:
@@ -87,12 +134,11 @@ def render_comic_book_tab():
         key="comic_include_puzzles",
     )
 
-    # Interactive Preview of the First Selected Episode
+    # Interactive Preview of Selected Episode
     if selected_units:
         preview_key = st.selectbox("Preview Episode Script & Artwork", options=selected_units)
         ep = COMIC_EPISODES[preview_key]
         unit_slug = ep.unit_key.split(":")[0].lower().replace(" ", "_")
-        assets_path = Path(__file__).resolve().parent.parent / "assets" / "comics"
 
         st.markdown(f"**{ep.title_fr}** — *{ep.title_en}*")
         cols = st.columns(2)
