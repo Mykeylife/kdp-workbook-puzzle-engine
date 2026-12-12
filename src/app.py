@@ -158,12 +158,14 @@ with st.sidebar:
 # ==========================================
 # MAIN TABS
 # ==========================================
-tab_build, tab_cover, tab_custom, tab_preview, tab_data = st.tabs([
-    "🚀 Build Interior PDF",
+tab_build, tab_cover, tab_custom, tab_preview, tab_drawing, tab_comics, tab_data = st.tabs([
+    "📄 Build Interior PDF",
     "🎨 Build Cover PDF",
-    "✍️ Custom Unit Builder",
-    "🔍 Live Puzzle Preview",
-    "📖 Loaded Datasets",
+    "✏️ Custom Unit Builder",
+    "🧩 Live Puzzle Preview",
+    "🖍️ Drawing & Tracing",
+    "🎭 Funny Comics",
+    "📚 Loaded Datasets",
 ])
 
 with tab_build:
